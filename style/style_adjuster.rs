@@ -161,27 +161,46 @@ impl<'a, 'b: 'a> StyleAdjuster<'a, 'b> {
     /// This makes the element not be a flex container, with all that it
     /// implies, but it should be safe. It matches blink, see
     /// https://bugzilla.mozilla.org/show_bug.cgi?id=1786147#c10
-    #[cfg(feature = "gecko")]
+    ///
+    /// Servo has no -webkit-box layout, so any other one becomes a flex box.
     fn adjust_for_webkit_line_clamp(&mut self) {
         use crate::properties::longhands::_moz_box_orient::computed_value::T as BoxOrient;
         use crate::values::specified::box_::{DisplayInside, DisplayOutside};
         let box_style = self.style.get_box();
-        if box_style.clone__webkit_line_clamp().is_none() {
-            return;
-        }
         let disp = box_style.clone_display();
         if disp.inside() != DisplayInside::WebkitBox {
             return;
         }
-        if self.style.get_xul().clone__moz_box_orient() != BoxOrient::Vertical {
-            return;
-        }
-        let new_display = if disp.outside() == DisplayOutside::Block {
-            Display::FlowRoot
-        } else {
-            debug_assert_eq!(disp.outside(), DisplayOutside::Inline);
-            Display::InlineBlock
+        #[cfg(feature = "gecko")]
+        let orient = self.style.get_xul().clone__moz_box_orient();
+        #[cfg(feature = "servo")]
+        let orient = box_style.clone__moz_box_orient();
+        let vertical = orient == BoxOrient::Vertical;
+        let clamped = vertical && !box_style.clone__webkit_line_clamp().is_none();
+        let block = disp.outside() == DisplayOutside::Block;
+        let new_display = match (clamped, block) {
+            (true, true) => Display::FlowRoot,
+            (true, false) => Display::InlineBlock,
+            // Gecko lays out an unclamped -webkit-box itself
+            #[cfg(feature = "gecko")]
+            (false, _) => return,
+            #[cfg(feature = "servo")]
+            (false, true) => Display::Flex,
+            #[cfg(feature = "servo")]
+            (false, false) => Display::InlineFlex,
         };
+        // As a flex box its axis comes from box-orient, never flex-direction
+        #[cfg(feature = "servo")]
+        if !clamped {
+            use crate::properties::longhands::flex_direction::computed_value::T as FlexDirection;
+            self.style
+                .mutate_position()
+                .set_flex_direction(if vertical {
+                    FlexDirection::Column
+                } else {
+                    FlexDirection::Row
+                });
+        }
         self.style
             .mutate_box()
             .set_adjusted_display(new_display, false);
@@ -1061,7 +1080,6 @@ impl<'a, 'b: 'a> StyleAdjuster<'a, 'b> {
         }
         self.adjust_for_top_layer();
         self.blockify_if_necessary(layout_parent_style, element);
-        #[cfg(feature = "gecko")]
         self.adjust_for_webkit_line_clamp();
         self.adjust_for_position();
         self.adjust_for_overflow();

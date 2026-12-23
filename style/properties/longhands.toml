@@ -100,7 +100,6 @@ affects = "layout"
 type = "LineClamp"
 initial = "computed::LineClamp::none()"
 struct = "box"
-engine = "gecko"
 spec = "https://drafts.csswg.org/css-overflow-3/#line-clamp"
 affects = "layout"
 
@@ -2478,26 +2477,26 @@ affects = "layout"
 type = "Color"
 initial = "computed_value::T::currentcolor()"
 struct = "inherited_text"
-engine = "gecko"
 ignored_when_colors_disabled = true
 spec = "https://compat.spec.whatwg.org/#the-webkit-text-fill-color"
+servo_restyle_damage = "repaint"
 affects = "paint"
 
 [-webkit-text-stroke-color]
 type = "Color"
 initial = "computed_value::T::currentcolor()"
 struct = "inherited_text"
-engine = "gecko"
 ignored_when_colors_disabled = true
 spec = "https://compat.spec.whatwg.org/#the-webkit-text-stroke-color"
+servo_restyle_damage = "repaint"
 affects = "paint"
 
 [-webkit-text-stroke-width]
 type = "LineWidth"
 initial = "app_units::Au(0)"
 struct = "inherited_text"
-engine = "gecko"
 spec = "https://compat.spec.whatwg.org/#the-webkit-text-stroke-width"
+servo_restyle_damage = "recalculate_overflow"
 animation_type = "discrete"
 affects = "overflow"
 
@@ -4122,8 +4121,7 @@ aliases = ["-webkit-box-direction"]
 keyword = { values = ["normal", "reverse"] }
 
 [-moz-box-orient]
-struct = "xul"
-engine = "gecko"
+struct = "box"
 spec = "Nonstandard (https://developer.mozilla.org/en-US/docs/Web/CSS/box-orient)"
 animation_type = "discrete"
 affects = "layout"
